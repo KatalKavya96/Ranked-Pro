@@ -1,103 +1,136 @@
-import Image from "next/image";
+// src/app/(public)/page.tsx
+import Link from "next/link";
 
-export default function Home() {
+// ---- Mock data (replace later with DB) ----
+const SUBJECT_META: Record<
+  string,
+  { title: string; chapters: number; questions: number; solved: number; color: "green" | "amber" | "blue" }[]
+> = {
+  jee: [
+    { title: "Physics",    chapters: 32, questions: 5292, solved: 1, color: "green" },
+    { title: "Chemistry",  chapters: 33, questions: 5280, solved: 0, color: "amber" },
+    { title: "Mathematics",chapters: 36, questions: 5253, solved: 0, color: "blue"  },
+  ],
+  neet: [
+    { title: "Physics",    chapters: 29, questions: 4100, solved: 0, color: "green" },
+    { title: "Chemistry",  chapters: 30, questions: 4200, solved: 0, color: "amber" },
+    { title: "Biology",    chapters: 38, questions: 6800, solved: 0, color: "blue"  },
+  ],
+};
+
+const EXAMS = [
+  { slug: "jee",   name: "JEE Main",     subtitle: "Previous Year Questions with Solutions" },
+  { slug: "jeeadv",name: "JEE Advanced", subtitle: "Previous Year Questions with Solutions" },
+  { slug: "bitsat",name: "BITSAT",       subtitle: "Previous Year Questions with Solutions" },
+  { slug: "viteee",name: "VITEEE",       subtitle: "Previous Year Questions with Solutions" },
+  { slug: "neet",  name: "NEET",         subtitle: "Previous Year Questions with Solutions" },
+  { slug: "aiims", name: "AIIMS",        subtitle: "Previous Year Questions with Solutions" },
+  { slug: "nda",   name: "NDA",          subtitle: "Previous Year Questions with Solutions" },
+  { slug: "cbse12",name: "Class 12 CBSE",subtitle: "Previous Year Questions with Solutions" },
+  { slug: "nsat",  name: "NSAT",         subtitle: "Previous Year Questions with Solutions" },
+];
+
+// Small helper
+function pct(solved: number, total: number) {
+  if (!total) return 0;
+  return Math.round((solved / total) * 100);
+}
+
+// Color helpers for subject cards
+function subjectBorder(color: "green" | "amber" | "blue") {
+  return {
+    green: "shadow-[0_6px_0_0_#22c55e] border-b-4 border-b-green-500",
+    amber: "shadow-[0_6px_0_0_#f59e0b] border-b-4 border-b-amber-500",
+    blue:  "shadow-[0_6px_0_0_#3b82f6] border-b-4 border-b-blue-500",
+  }[color];
+}
+function progressBar(color: "green" | "amber" | "blue") {
+  return {
+    green: "bg-green-500",
+    amber: "bg-amber-500",
+    blue:  "bg-blue-500",
+  }[color];
+}
+
+export default function HomePage({
+  searchParams,
+}: {
+  searchParams?: { exam?: string };
+}) {
+  // chosen exam via ?exam=jee (or neet)
+  const chosen = (searchParams?.exam || "").toLowerCase();
+  const subjects = SUBJECT_META[chosen] || [];
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <section className="container py-8">
+      {/* Header bar (Play / Problems / Profile could live in Navbar; keeping page focused) */}
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {/* SUBJECTS + PROGRESS (only if exam chosen) */}
+      {subjects.length > 0 && (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {subjects.map((s) => {
+            const percent = pct(s.solved, s.questions);
+            return (
+              <div
+                key={s.title}
+                className={`rounded-xl border border-gray-200 bg-white p-5 shadow ${subjectBorder(s.color)}`}
+              >
+                <div className="text-2xl font-semibold">{s.title}</div>
+                <div className="mt-1 text-sm text-gray-600">
+                  {s.chapters} Chapters, {s.questions} Questions
+                </div>
+
+                <div className="mt-4 text-sm text-gray-600">
+                  {s.solved}/{s.questions} solved
+                  <span className="float-right">{percent}%</span>
+                </div>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
+                  <div
+                    className={`h-full ${progressBar(s.color)}`}
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {/* Right-side blank panel from screenshot */}
+          <div className="hidden md:block md:col-span-1 md:col-start-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow">
+              {/* keep empty for now (announcements / streaks / ads later) */}
+              <div className="h-[260px] rounded-lg bg-gray-50" />
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      )}
+
+      {/* EXAMS SECTION */}
+      <div className={`${subjects.length > 0 ? "mt-10" : ""}`}>
+        <h2 className="mb-4 text-center text-lg font-semibold">Examinations</h2>
+        <div className="grid gap-5 md:grid-cols-2">
+          {EXAMS.map((ex) => (
+            <Link
+              key={ex.slug}
+              href={`/?exam=${ex.slug === "jeeadv" ? "jee" : ex.slug}`} // simple: map jeeadv to jee for demo
+              className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow transition hover:shadow-md"
+            >
+              {/* Logo placeholder */}
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-sm text-gray-600">
+                {/* Drop real logos later */}
+                {ex.name.slice(0, 2)}
+              </div>
+
+              <div className="flex-1">
+                <div className="font-medium group-hover:underline">{ex.name}</div>
+                <div className="text-sm text-gray-500">{ex.subtitle}</div>
+              </div>
+
+              <span className="translate-x-0 text-gray-400 transition group-hover:translate-x-1">
+                →
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
